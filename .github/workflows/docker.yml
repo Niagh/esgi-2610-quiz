@@ -40,7 +40,7 @@ jobs:
         if: always()
         run: docker compose logs
 
-            - name: Vérifier la persistance PostgreSQL
+      - name: Vérifier la persistance PostgreSQL
         run: |
           sql() {
             docker compose exec -T db psql -U quiz -d quiz -v ON_ERROR_STOP=1 -Atc "$1"
