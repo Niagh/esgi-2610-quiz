@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: quiz
+      POSTGRES_DB: quiz
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-quiz_local}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [quiz]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U quiz -d quiz"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./api
+    command: yarn dev
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-quiz_local}
+    volumes:
+      - ./api/src:/app/src
+    networks: [quiz]
+    depends_on:
+      db:
+        condition: service_healthy
+
+networks:
+  quiz:
+
+volumes:
+  pgdata:

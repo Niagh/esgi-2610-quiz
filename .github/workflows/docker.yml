@@ -1,0 +1,45 @@
+name: Docker Compose CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test-docker:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le projet
+        uses: actions/checkout@v4
+
+      - name: Vérifier la configuration
+        run: docker compose config
+
+      - name: Construire et démarrer les conteneurs
+        run: docker compose up -d --build
+
+      - name: Afficher les conteneurs
+        run: docker ps
+
+      - name: Afficher les réseaux
+        run: docker network ls
+
+      - name: Afficher les volumes
+        run: docker volume ls
+
+      - name: Tester la connexion PostgreSQL
+        run: docker compose exec -T db pg_isready -U quiz -d quiz
+
+      - name: Tester l'API
+        run: |
+          curl --retry 20 --retry-delay 3 --retry-all-errors \
+            --fail http://localhost:3000/
+
+      - name: Afficher les logs
+        if: always()
+        run: docker compose logs
+
+      - name: Arrêter les conteneurs
+        if: always()
+        run: docker compose down
