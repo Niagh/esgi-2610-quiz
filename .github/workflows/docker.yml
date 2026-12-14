@@ -40,6 +40,35 @@ jobs:
         if: always()
         run: docker compose logs
 
+            - name: Vérifier la persistance PostgreSQL
+        run: |
+          sql() {
+            docker compose exec -T db psql -U quiz -d quiz -v ON_ERROR_STOP=1 -Atc "$1"
+          }
+          sql "CREATE TABLE ci_probe (id int); INSERT INTO ci_probe VALUES (42);"
+          docker compose down
+          docker compose up -d
+          test "$(sql 'SELECT id FROM ci_probe')" = 42
+          sql "DROP TABLE ci_probe"
+
+      - name: Vérifier le rechargement automatique
+        run: |
+          fichier=api/src/index.ts
+          attendre() {
+            for i in {1..30}; do
+              if [ "$(curl -fs --max-time 2 http://localhost:3000/)" = "$1" ]; then
+                echo "Réponse reçue : $1"
+                return 0
+              fi
+              sleep 2
+            done
+            return 1
+          }
+          attendre 'Hello Jim!'
+          trap 'git restore -- "$fichier"' EXIT
+          sed -i 's/Hello Jim!/Reload OK/' "$fichier"
+          attendre 'Reload OK'
+
       - name: Arrêter les conteneurs
         if: always()
         run: docker compose down
