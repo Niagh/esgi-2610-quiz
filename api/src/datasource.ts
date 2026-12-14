@@ -1,13 +1,12 @@
-import { mkdirSync } from "fs";
-import { dirname } from "path";
 import { DataSource } from "typeorm";
 
-const database = process.env.DB_PATH || "./data/quiz.db";
-mkdirSync(dirname(database), { recursive: true });
-
 export const AppDataSource = new DataSource({
-  type: "better-sqlite3",
-  database,
+  type: "postgres",
+  host: process.env.DB_HOST || "localhost",
+  port: 5432,
+  username: "quiz",
+  password: process.env.DB_PASSWORD || "quiz_local",
+  database: "quiz",
   synchronize: true,
   logging: true,
   entities: ["src/entities/**/*.{ts,js}"],
